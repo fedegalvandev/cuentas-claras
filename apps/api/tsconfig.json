@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "module": "node20",
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "strict": true,
+    "esModuleInterop": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "declaration": false,
+    "removeComments": true,
+    "sourceMap": true,
+    "outDir": "./dist",
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": ["node", "jest", "multer"],
+    "rootDir": "."
+  },
+  "include": ["src", "test", "prisma/seed.ts", "prisma.config.ts"]
+}

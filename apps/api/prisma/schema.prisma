@@ -1,0 +1,171 @@
+// Esquema de Prisma: fuente de verdad del modelo de datos.
+// Lo que Prisma no puede expresar (CHECK, índices parciales) va en la migración SQL
+// y está documentado en docs/DATABASE.md.
+//
+// Convenciones: PK UUID generado por Postgres, timestamptz, montos en BIGINT
+// (unidad mínima de la moneda), nombres snake_case en la base (@map / @@map).
+
+// Prisma 7: el cliente se genera en src/generated (no en node_modules) y la URL de la
+// base vive en prisma.config.ts, no acá.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String   @unique @db.VarChar(254) // siempre en minúsculas (se normaliza en la app)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  displayName  String   @map("display_name") @db.VarChar(80)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdGroups         Group[]               @relation("GroupCreator")
+  memberships           GroupMembership[]
+  invitationsSent       GroupInvitation[]     @relation("InvitationSender")
+  inviteLinksCreated    InviteLink[]          @relation("InviteLinkCreator")
+  expensesPaid          Expense[]             @relation("ExpensePayer")
+  expensesCreated       Expense[]             @relation("ExpenseCreator")
+  expenseParticipations ExpenseParticipant[]
+
+  @@map("users")
+}
+
+model Group {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String   @db.VarChar(120)
+  description     String?  @db.VarChar(500)
+  defaultCurrency String   @map("default_currency") @db.Char(3)
+  createdById     String   @map("created_by_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy   User              @relation("GroupCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  memberships GroupMembership[]
+  invitations GroupInvitation[]
+  inviteLinks InviteLink[]
+  expenses    Expense[]
+
+  @@index([createdById])
+  @@map("groups")
+}
+
+model GroupMembership {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId   String   @map("group_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // El unique (group_id, user_id) también sirve como índice para el FK group_id.
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@map("group_memberships")
+}
+
+// Invitación pendiente por email para un usuario que todavía no existe.
+// Al registrarse con ese email se crea la membresía y se marca accepted_at.
+model GroupInvitation {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId     String    @map("group_id") @db.Uuid
+  email       String    @db.VarChar(254) // en minúsculas
+  invitedById String    @map("invited_by_id") @db.Uuid
+  acceptedAt  DateTime? @map("accepted_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  group     Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  invitedBy User  @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Restrict)
+
+  @@unique([groupId, email])
+  @@index([email]) // búsqueda al registrarse
+  @@index([invitedById])
+  @@map("group_invitations")
+}
+
+// Link de invitación. Solo se guarda el hash SHA-256 del token; el token en claro
+// se muestra una única vez al crear el link.
+model InviteLink {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId     String    @map("group_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash") @db.Char(64)
+  createdById String    @map("created_by_id") @db.Uuid
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  group     Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy User  @relation("InviteLinkCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([groupId])
+  @@index([createdById])
+  @@map("invite_links")
+}
+
+model Expense {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId     String   @map("group_id") @db.Uuid
+  description String   @db.VarChar(200)
+  amountMinor BigInt   @map("amount_minor") @db.BigInt // unidad mínima (centavos); > 0 por CHECK
+  currency    String   @db.Char(3) // ISO 4217
+  paidById    String   @map("paid_by_id") @db.Uuid
+  createdById String   @map("created_by_id") @db.Uuid
+  expenseDate DateTime @map("expense_date") @db.Date // día calendario, no instante
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  group        Group               @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  paidBy       User                @relation("ExpensePayer", fields: [paidById], references: [id], onDelete: Restrict)
+  createdBy    User                @relation("ExpenseCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  participants ExpenseParticipant[]
+  attachment   ExpenseAttachment?
+
+  @@index([groupId, expenseDate(sort: Desc)]) // lista de gastos de un grupo
+  @@index([paidById])
+  @@index([createdById])
+  @@map("expenses")
+}
+
+// Cuánto le corresponde pagar a cada participante de un gasto.
+model ExpenseParticipant {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expenseId   String   @map("expense_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  shareMinor  BigInt   @map("share_minor") @db.BigInt // >= 0; la suma de shares == amount (regla de app)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // El unique (expense_id, user_id) también sirve como índice para el FK expense_id.
+  @@unique([expenseId, userId])
+  @@index([userId])
+  @@map("expense_participants")
+}
+
+// Un adjunto por gasto (factura o captura). El archivo vive en el storage;
+// acá solo va la referencia y los metadatos.
+model ExpenseAttachment {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expenseId        String   @unique @map("expense_id") @db.Uuid
+  storageKey       String   @unique @map("storage_key") @db.VarChar(255) // clave generada por el servidor, nunca el nombre del usuario
+  originalFilename String   @map("original_filename") @db.VarChar(255)
+  mimeType         String   @map("mime_type") @db.VarChar(100) // image/jpeg | image/png | application/pdf
+  sizeBytes        Int      @map("size_bytes") // 1..5 MB (CHECK en migración)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@map("expense_attachments")
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.expo/
+uploads/
+coverage/
+apps/api/src/generated/
+*.log
+.DS_Store
