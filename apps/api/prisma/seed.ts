@@ -18,17 +18,18 @@ const daysAgo = (n: number): Date => {
 };
 
 async function main(): Promise<void> {
-  if (await prisma.user.findUnique({ where: { email: 'test@example.com' } })) {
-    console.log('Seed: los usuarios de prueba ya existen, no hago nada.');
+  const emails = ['test@example.com', 'ana@example.com', 'luis@example.com'];
+  if ((await prisma.user.count({ where: { email: { in: emails } } })) > 0) {
+    console.log('Seed: ya existen usuarios de prueba, no hago nada.');
     return;
   }
 
   const passwordHash = await hash(TEST_PASSWORD);
   const [test, ana, luis] = await Promise.all(
     [
-      ['test@example.com', 'Test'],
-      ['ana@example.com', 'Ana'],
-      ['luis@example.com', 'Luis'],
+      [emails[0], 'Test'],
+      [emails[1], 'Ana'],
+      [emails[2], 'Luis'],
     ].map(([email, displayName]) => prisma.user.create({ data: { email, displayName, passwordHash } })),
   );
 

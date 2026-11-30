@@ -9,7 +9,7 @@ import { AuthUser, JwtAuthGuard } from '../../../shared/http/guards/jwt-auth.gua
 import {
   CreateExpenseUseCase, GetAttachmentUseCase, GetExpenseUseCase, ListExpensesUseCase, UploadAttachmentUseCase,
 } from '../application/expense.use-cases';
-import { MAX_ATTACHMENT_BYTES } from '../domain/attachment-rules';
+import { loadEnv } from '../../../config/env';
 import {
   AttachmentResponseDto, CreateExpenseDto, ExpenseListResponseDto, ExpenseResponseDto, ListExpensesQueryDto,
 } from './dto/expense.dto';
@@ -60,7 +60,7 @@ export class ExpensesController {
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
   // memoryStorage (default). multer corta archivos enormes; la regla de negocio (5 MB) se valida también en el caso de uso.
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_ATTACHMENT_BYTES + 1 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: loadEnv().attachmentMaxBytes + 1 } }))
   async upload(
     @CurrentUser() user: AuthUser,
     @Param('groupId', ParseUUIDPipe) groupId: string,

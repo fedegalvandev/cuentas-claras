@@ -14,7 +14,8 @@ import {
 } from '../domain/expenses.errors';
 import { ExpenseCreatedEvent } from '../domain/events/expense-created.event';
 import { SplitStrategyFactory } from '../domain/split-strategy.factory';
-import { detectAttachmentType, MAX_ATTACHMENT_BYTES } from '../domain/attachment-rules';
+import { loadEnv } from '../../../config/env';
+import { detectAttachmentType } from '../domain/attachment-rules';
 
 // Autorización común: solo miembros operan sobre un grupo; si no, es "grupo inexistente".
 async function requireMember(groups: GroupRepository, groupId: string, userId: string): Promise<GroupWithMembers> {
@@ -117,7 +118,7 @@ export class UploadAttachmentUseCase {
     if (!(await this.expenses.findById(input.groupId, input.expenseId))) throw new ExpenseNotFoundError();
 
     const { buffer } = input.file;
-    if (buffer.length > MAX_ATTACHMENT_BYTES) throw new AttachmentTooLargeError();
+    if (buffer.length > loadEnv().attachmentMaxBytes) throw new AttachmentTooLargeError();
     const type = detectAttachmentType(buffer);
     if (!type) throw new AttachmentTypeNotAllowedError();
 

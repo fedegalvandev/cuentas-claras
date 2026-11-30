@@ -1,5 +1,3 @@
-export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
-
 export type AllowedMime = 'image/jpeg' | 'image/png' | 'application/pdf';
 
 const SIGNATURES: { mime: AllowedMime; ext: string; bytes: number[] }[] = [

@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.env
+**/.expo
+**/uploads
+**/coverage
+**/src/generated
+.git
+apps/mobile/*
+!apps/mobile/package.json
+docs
+*.md
