@@ -14,7 +14,11 @@ export default function GroupsScreen() {
       <Muted>Hola, {user?.displayName}</Muted>
       <Title>Tus grupos</Title>
       <ErrorText>{error}</ErrorText>
-      {loading ? <Loading /> : groups?.length === 0 && !error ? <Muted>Todavía no tenés grupos. Creá uno o unite con un link.</Muted> : null}
+      {loading ? (
+        <Loading />
+      ) : groups?.length === 0 && !error ? (
+        <Muted>Todavía no tenés grupos. Creá uno o unite con un link.</Muted>
+      ) : null}
       {groups?.map((g) => (
         <Link key={g.id} href={{ pathname: '/groups/[id]', params: { id: g.id } }} asChild>
           <Pressable accessibilityRole="button">

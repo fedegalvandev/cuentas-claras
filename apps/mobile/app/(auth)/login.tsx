@@ -30,7 +30,9 @@ export default function LoginScreen() {
       <ErrorText>{error}</ErrorText>
       <Button title="Entrar" onPress={() => void submit()} loading={busy} disabled={!email || !password} />
       <Muted>¿No tenés cuenta?</Muted>
-      <Link href="/register" style={{ color: '#1d6f5f', fontWeight: '600' }}>Crear cuenta</Link>
+      <Link href="/register" style={{ color: '#1d6f5f', fontWeight: '600' }}>
+        Crear cuenta
+      </Link>
     </Screen>
   );
 }

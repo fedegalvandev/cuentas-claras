@@ -18,7 +18,10 @@ export async function resetDb(app: INestApplication): Promise<void> {
   await app.get(PrismaService).$executeRawUnsafe('TRUNCATE TABLE users CASCADE');
 }
 
-export async function register(app: INestApplication, name: string): Promise<{ token: string; id: string; email: string }> {
+export async function register(
+  app: INestApplication,
+  name: string,
+): Promise<{ token: string; id: string; email: string }> {
   const email = `${name}@example.com`;
   const res = await request(app.getHttpServer())
     .post('/auth/register')

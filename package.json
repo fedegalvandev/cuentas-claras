@@ -6,5 +6,25 @@
   ],
   "engines": {
     "node": ">=22.12.0 <23"
+  },
+  "devDependencies": {
+    "eslint-config-prettier": "^10.1.9",
+    "prettier": "^3.10.1"
+  },
+  "scripts": {
+    "up": "docker compose up --build",
+    "down": "docker compose down",
+    "db:up": "docker compose up -d postgres",
+    "api:dev": "npm run start:dev -w @cuentas-claras/api",
+    "mobile": "npm run start -w @cuentas-claras/mobile",
+    "prisma:generate": "npm run prisma:generate -w @cuentas-claras/api",
+    "prisma:migrate": "npm run prisma:migrate -w @cuentas-claras/api",
+    "prisma:seed": "npm run prisma:seed -w @cuentas-claras/api",
+    "test": "npm test -w @cuentas-claras/api",
+    "test:e2e": "npm run test:e2e -w @cuentas-claras/api",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,js,mjs,json}\" \"docs/**/*.md\" \"*.{json,yml}\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,mjs,json}\" \"docs/**/*.md\" \"*.{json,yml}\""
   }
 }

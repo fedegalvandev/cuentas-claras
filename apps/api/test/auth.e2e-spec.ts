@@ -34,10 +34,22 @@ describe('Auth (e2e)', () => {
 
   it('valida el body (displayName de 2 a 40, password >= 8, campos extra)', async () => {
     const base = { email: 'x@example.com', password: 'Test1234!', displayName: 'Xi' };
-    await http().post('/auth/register').send({ ...base, displayName: 'X' }).expect(400);
-    await http().post('/auth/register').send({ ...base, displayName: 'X'.repeat(41) }).expect(400);
-    await http().post('/auth/register').send({ ...base, password: 'corta' }).expect(400);
-    await http().post('/auth/register').send({ ...base, isAdmin: true }).expect(400);
+    await http()
+      .post('/auth/register')
+      .send({ ...base, displayName: 'X' })
+      .expect(400);
+    await http()
+      .post('/auth/register')
+      .send({ ...base, displayName: 'X'.repeat(41) })
+      .expect(400);
+    await http()
+      .post('/auth/register')
+      .send({ ...base, password: 'corta' })
+      .expect(400);
+    await http()
+      .post('/auth/register')
+      .send({ ...base, isAdmin: true })
+      .expect(400);
   });
 
   it('login correcto, y mismo error para email inexistente y password incorrecta', async () => {
@@ -45,7 +57,10 @@ describe('Auth (e2e)', () => {
     const ok = await http().post('/auth/login').send({ email: 'ana@example.com', password: 'Test1234!' }).expect(200);
     expect(ok.body.accessToken).toEqual(expect.any(String));
 
-    const wrongPass = await http().post('/auth/login').send({ email: 'ana@example.com', password: 'nope-nope' }).expect(401);
+    const wrongPass = await http()
+      .post('/auth/login')
+      .send({ email: 'ana@example.com', password: 'nope-nope' })
+      .expect(401);
     const noUser = await http().post('/auth/login').send({ email: 'x@example.com', password: 'Test1234!' }).expect(401);
     expect(wrongPass.body).toEqual(noUser.body);
   });
@@ -54,26 +69,42 @@ describe('Auth (e2e)', () => {
     const ana = await register(app, 'ana');
     await http().get('/auth/me').expect(401);
     await http().get('/auth/me').set('Authorization', 'Bearer basura').expect(401);
-    const me = await http().get('/auth/me').set(...bearer(ana.token)).expect(200);
+    const me = await http()
+      .get('/auth/me')
+      .set(...bearer(ana.token))
+      .expect(200);
     expect(me.body.email).toBe('ana@example.com');
-    await http().post('/auth/logout').set(...bearer(ana.token)).expect(204);
+    await http()
+      .post('/auth/logout')
+      .set(...bearer(ana.token))
+      .expect(204);
   });
 
   it('una invitación pendiente se activa al registrarse con ese email', async () => {
     const ana = await register(app, 'ana');
     const group = await http()
-      .post('/groups').set(...bearer(ana.token))
-      .send({ name: 'Viaje', defaultCurrency: 'ARS' }).expect(201);
+      .post('/groups')
+      .set(...bearer(ana.token))
+      .send({ name: 'Viaje', defaultCurrency: 'ARS' })
+      .expect(201);
 
     const invite = await http()
-      .post(`/groups/${group.body.id}/invitations`).set(...bearer(ana.token))
-      .send({ email: 'Nuevo@Example.com' }).expect(201);
+      .post(`/groups/${group.body.id}/invitations`)
+      .set(...bearer(ana.token))
+      .send({ email: 'Nuevo@Example.com' })
+      .expect(201);
     expect(invite.body).toEqual({ status: 'invited' });
-    await http().post(`/groups/${group.body.id}/invitations`).set(...bearer(ana.token))
-      .send({ email: 'nuevo@example.com' }).expect(409);
+    await http()
+      .post(`/groups/${group.body.id}/invitations`)
+      .set(...bearer(ana.token))
+      .send({ email: 'nuevo@example.com' })
+      .expect(409);
 
     const nuevo = await register(app, 'nuevo');
-    const groups = await http().get('/groups').set(...bearer(nuevo.token)).expect(200);
+    const groups = await http()
+      .get('/groups')
+      .set(...bearer(nuevo.token))
+      .expect(200);
     expect(groups.body.map((g: { id: string }) => g.id)).toEqual([group.body.id]);
   });
 });

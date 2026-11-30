@@ -1,17 +1,27 @@
-import {
-  Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { loadEnv } from '../../../config/env';
 import { CurrentUser } from '../../../shared/http/decorators/current-user.decorator';
 import { AuthUser, JwtAuthGuard } from '../../../shared/http/guards/jwt-auth.guard';
 import {
-  CreateGroupUseCase, CreateInviteLinkUseCase, GetGroupUseCase, InviteMemberUseCase,
-  JoinGroupByLinkUseCase, ListGroupsUseCase, ListInviteLinksUseCase, RevokeInviteLinkUseCase,
+  CreateGroupUseCase,
+  CreateInviteLinkUseCase,
+  GetGroupUseCase,
+  InviteMemberUseCase,
+  JoinGroupByLinkUseCase,
+  ListGroupsUseCase,
+  ListInviteLinksUseCase,
+  RevokeInviteLinkUseCase,
 } from '../application/group.use-cases';
 import {
-  CreateGroupDto, CreateInviteLinkDto, CreatedInviteLinkResponseDto, GroupDetailResponseDto,
-  GroupResponseDto, InviteByEmailDto, InviteLinkResponseDto, JoinGroupDto,
+  CreateGroupDto,
+  CreateInviteLinkDto,
+  CreatedInviteLinkResponseDto,
+  GroupDetailResponseDto,
+  GroupResponseDto,
+  InviteByEmailDto,
+  InviteLinkResponseDto,
+  JoinGroupDto,
 } from './dto/group.dto';
 import { toGroupDetailDto, toGroupDto, toInviteLinkDto } from './mappers/group.mapper';
 
@@ -77,7 +87,10 @@ export class GroupsController {
   }
 
   @Get(':id/invite-links')
-  async listInviteLinks(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<InviteLinkResponseDto[]> {
+  async listInviteLinks(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<InviteLinkResponseDto[]> {
     return (await this.listLinks.execute(id, user.id)).map(toInviteLinkDto);
   }
 

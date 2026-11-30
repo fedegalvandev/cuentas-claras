@@ -34,10 +34,7 @@ export class RegisterUserUseCase {
     });
 
     for (const a of accepted) {
-      this.events.emit(
-        MemberInvitedEvent.name,
-        new MemberInvitedEvent(a.groupId, email, a.invitedById, 'accepted'),
-      );
+      this.events.emit(MemberInvitedEvent.name, new MemberInvitedEvent(a.groupId, email, a.invitedById, 'accepted'));
     }
     return { accessToken: await this.jwt.signAsync({ sub: user.id, email: user.email }), user };
   }

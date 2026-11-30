@@ -14,7 +14,9 @@ export class NotificationListeners {
 
   @OnEvent(ExpenseCreatedEvent.name)
   onExpenseCreated(e: ExpenseCreatedEvent): void {
-    this.logger.log(`Gasto ${e.expenseId} creado en grupo ${e.groupId}: "${e.description}" (${e.amountMinor} ${e.currency} minor)`);
+    this.logger.log(
+      `Gasto ${e.expenseId} creado en grupo ${e.groupId}: "${e.description}" (${e.amountMinor} ${e.currency} minor)`,
+    );
   }
 
   @OnEvent(MemberInvitedEvent.name)

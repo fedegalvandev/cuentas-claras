@@ -29,7 +29,12 @@ export default function JoinScreen() {
       <Muted>Pegá el link de invitación (o el código) que te compartieron.</Muted>
       <Field label="Link o código" value={value} onChangeText={setValue} multiline />
       <ErrorText>{error}</ErrorText>
-      <Button title="Unirme al grupo" onPress={() => void submit()} loading={busy} disabled={value.trim().length < 10} />
+      <Button
+        title="Unirme al grupo"
+        onPress={() => void submit()}
+        loading={busy}
+        disabled={value.trim().length < 10}
+      />
     </Screen>
   );
 }

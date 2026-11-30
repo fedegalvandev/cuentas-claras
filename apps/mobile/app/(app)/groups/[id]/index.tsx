@@ -25,7 +25,11 @@ export default function GroupScreen() {
 
       {/* Resumen de cuenta del usuario logueado: un bloque por moneda (sin conversión). */}
       <Title>Tu estado</Title>
-      {balances.data?.currencies.length === 0 && <Card><Muted>Todavía no hay gastos.</Muted></Card>}
+      {balances.data?.currencies.length === 0 && (
+        <Card>
+          <Muted>Todavía no hay gastos.</Muted>
+        </Card>
+      )}
       {balances.data?.currencies.map((b) => (
         <Card key={b.currency}>
           <Text style={{ fontWeight: '700', color: colors.primary }}>{b.currency}</Text>
@@ -35,24 +39,46 @@ export default function GroupScreen() {
 
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Button title="+ Agregar gasto" onPress={() => router.push({ pathname: '/groups/[id]/expenses/new', params: { id } })} />
+          <Button
+            title="+ Agregar gasto"
+            onPress={() => router.push({ pathname: '/groups/[id]/expenses/new', params: { id } })}
+          />
         </View>
         <View style={{ flex: 1 }}>
-          <Button title="Miembros" variant="secondary" onPress={() => router.push({ pathname: '/groups/[id]/members', params: { id } })} />
+          <Button
+            title="Miembros"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/groups/[id]/members', params: { id } })}
+          />
         </View>
       </View>
 
       <Title>Gastos</Title>
-      {expenses.loading ? <Loading /> : expenses.data?.items.length === 0 ? <Muted>No hay gastos cargados.</Muted> : null}
+      {expenses.loading ? (
+        <Loading />
+      ) : expenses.data?.items.length === 0 ? (
+        <Muted>No hay gastos cargados.</Muted>
+      ) : null}
       {expenses.data?.items.map((e) => (
-        <Link key={e.id} href={{ pathname: '/groups/[id]/expenses/[expenseId]', params: { id, expenseId: e.id } }} asChild>
+        <Link
+          key={e.id}
+          href={{ pathname: '/groups/[id]/expenses/[expenseId]', params: { id, expenseId: e.id } }}
+          asChild
+        >
           <Pressable accessibilityRole="button">
             <Card>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                <Text style={{ fontSize: 16, fontWeight: '600', flex: 1 }}>{e.description}{e.attachment ? ' 📎' : ''}</Text>
-                <Text style={{ fontSize: 16, fontWeight: '600' }}>{formatMoney(e.amountMinor, e.currency, currencies)}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '600', flex: 1 }}>
+                  {e.description}
+                  {e.attachment ? ' 📎' : ''}
+                </Text>
+                <Text style={{ fontSize: 16, fontWeight: '600' }}>
+                  {formatMoney(e.amountMinor, e.currency, currencies)}
+                </Text>
               </View>
-              <Muted>Pagó {e.paidBy.displayName} · {formatDate(e.expenseDate)}</Muted>
+              <Muted>
+                Pagó {e.paidBy.displayName} · {formatDate(e.expenseDate)}
+              </Muted>
             </Card>
           </Pressable>
         </Link>

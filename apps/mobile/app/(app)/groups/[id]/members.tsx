@@ -8,7 +8,11 @@ import { Button, Card, Chip, ErrorText, Field, Loading, Muted, Screen, Title } f
 import { useLoad } from '../../../../src/lib/hooks';
 
 const linkStatus = (l: InviteLink): string =>
-  l.revokedAt ? 'Revocado' : new Date(l.expiresAt) < new Date() ? 'Vencido' : `Activo hasta ${new Date(l.expiresAt).toLocaleDateString('es-AR')}`;
+  l.revokedAt
+    ? 'Revocado'
+    : new Date(l.expiresAt) < new Date()
+      ? 'Vencido'
+      : `Activo hasta ${new Date(l.expiresAt).toLocaleDateString('es-AR')}`;
 
 export default function MembersScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,33 +27,52 @@ export default function MembersScreen() {
 
   const run = async (fn: () => Promise<void>) => {
     setError(null);
-    try { await fn(); } catch (e) { setError(messageOf(e)); }
+    try {
+      await fn();
+    } catch (e) {
+      setError(messageOf(e));
+    }
   };
 
-  const invite = () => run(async () => {
-    const { status } = await groupsApi.invite(id, email.trim());
-    setInviteMsg(status === 'added' ? 'Listo: esa persona ya tenía cuenta y fue agregada al grupo.' : 'Invitación pendiente: se activa cuando se registre con ese email.');
-    setEmail('');
-    await group.reload();
-  });
+  const invite = () =>
+    run(async () => {
+      const { status } = await groupsApi.invite(id, email.trim());
+      setInviteMsg(
+        status === 'added'
+          ? 'Listo: esa persona ya tenía cuenta y fue agregada al grupo.'
+          : 'Invitación pendiente: se activa cuando se registre con ese email.',
+      );
+      setEmail('');
+      await group.reload();
+    });
 
-  const createLink = () => run(async () => {
-    setCreated(await groupsApi.createLink(id, days));
-    await links.reload();
-  });
+  const createLink = () =>
+    run(async () => {
+      setCreated(await groupsApi.createLink(id, days));
+      await links.reload();
+    });
 
-  const revoke = (linkId: string) => run(async () => {
-    await groupsApi.revokeLink(id, linkId);
-    if (created?.id === linkId) setCreated(null);
-    await links.reload();
-  });
+  const revoke = (linkId: string) =>
+    run(async () => {
+      await groupsApi.revokeLink(id, linkId);
+      if (created?.id === linkId) setCreated(null);
+      await links.reload();
+    });
 
   return (
     <Screen>
       <ErrorText>{error ?? group.error ?? links.error}</ErrorText>
 
       <Title>Miembros</Title>
-      {group.loading ? <Loading /> : group.data?.members.map((m) => <Text key={m.userId} style={{ fontSize: 16 }}>• {m.displayName}</Text>)}
+      {group.loading ? (
+        <Loading />
+      ) : (
+        group.data?.members.map((m) => (
+          <Text key={m.userId} style={{ fontSize: 16 }}>
+            • {m.displayName}
+          </Text>
+        ))
+      )}
 
       <Title>Invitar por email</Title>
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" />
@@ -59,15 +82,22 @@ export default function MembersScreen() {
       <Title>Link de invitación</Title>
       <Muted>Vence en:</Muted>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {[1, 7, 30].map((d) => <Chip key={d} label={`${d} día${d > 1 ? 's' : ''}`} selected={days === d} onPress={() => setDays(d)} />)}
+        {[1, 7, 30].map((d) => (
+          <Chip key={d} label={`${d} día${d > 1 ? 's' : ''}`} selected={days === d} onPress={() => setDays(d)} />
+        ))}
       </View>
       <Button title="Crear link" variant="secondary" onPress={() => void createLink()} />
 
       {created ? (
         <Card>
-          <Text selectable style={{ fontSize: 13 }}>{created.url}</Text>
+          <Text selectable style={{ fontSize: 13 }}>
+            {created.url}
+          </Text>
           <Muted>Copiá o compartí el link ahora: por seguridad no se vuelve a mostrar.</Muted>
-          <Button title="Compartir link" onPress={() => void Share.share({ message: `Unite a mi grupo en Cuentas Claras: ${created.url}` })} />
+          <Button
+            title="Compartir link"
+            onPress={() => void Share.share({ message: `Unite a mi grupo en Cuentas Claras: ${created.url}` })}
+          />
         </Card>
       ) : null}
 
@@ -78,10 +108,12 @@ export default function MembersScreen() {
             <Button
               title="Revocar"
               variant="danger"
-              onPress={() => Alert.alert('Revocar link', 'Quien lo tenga ya no podrá unirse.', [
-                { text: 'Cancelar', style: 'cancel' },
-                { text: 'Revocar', style: 'destructive', onPress: () => void revoke(l.id) },
-              ])}
+              onPress={() =>
+                Alert.alert('Revocar link', 'Quien lo tenga ya no podrá unirse.', [
+                  { text: 'Cancelar', style: 'cancel' },
+                  { text: 'Revocar', style: 'destructive', onPress: () => void revoke(l.id) },
+                ])
+              }
             />
           ) : null}
         </Card>

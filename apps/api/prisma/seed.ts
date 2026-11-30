@@ -47,7 +47,14 @@ async function main(): Promise<void> {
   const expenses = [
     { description: 'Cena en La Perla', amount: '9000.00', currency: 'ARS', payer: ana, selected: null, days: 3 },
     { description: 'Taxi de vuelta', amount: '1500.00', currency: 'ARS', payer: luis, selected: [luis, test], days: 3 },
-    { description: 'Bebidas (no divide exacto)', amount: '2500.01', currency: 'ARS', payer: test, selected: null, days: 2 },
+    {
+      description: 'Bebidas (no divide exacto)',
+      amount: '2500.01',
+      currency: 'ARS',
+      payer: test,
+      selected: null,
+      days: 2,
+    },
     { description: 'Nafta', amount: '60.00', currency: 'USD', payer: test, selected: [test, ana], days: 1 },
     { description: 'Souvenirs', amount: '45.00', currency: 'USD', payer: ana, selected: null, days: 0 },
   ];

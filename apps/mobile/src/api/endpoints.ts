@@ -1,11 +1,21 @@
 import { api } from './client';
 import type {
-  Attachment, AuthResponse, CreatedInviteLink, Currency, CurrencyBalance, Expense, Group, GroupDetail,
-  InviteLink, NewExpenseInput, User,
+  Attachment,
+  AuthResponse,
+  CreatedInviteLink,
+  Currency,
+  CurrencyBalance,
+  Expense,
+  Group,
+  GroupDetail,
+  InviteLink,
+  NewExpenseInput,
+  User,
 } from './types';
 
 export const authApi = {
-  login: (email: string, password: string) => api<AuthResponse>('/auth/login', { method: 'POST', body: { email, password } }),
+  login: (email: string, password: string) =>
+    api<AuthResponse>('/auth/login', { method: 'POST', body: { email, password } }),
   register: (email: string, password: string, displayName: string) =>
     api<AuthResponse>('/auth/register', { method: 'POST', body: { email, password, displayName } }),
   me: () => api<User>('/auth/me'),

@@ -25,7 +25,13 @@ export default function RegisterScreen() {
   return (
     <Screen>
       <Title>Crear cuenta</Title>
-      <Field label="Nombre (2 a 40 caracteres)" value={displayName} onChangeText={setDisplayName} autoCapitalize="words" maxLength={40} />
+      <Field
+        label="Nombre (2 a 40 caracteres)"
+        value={displayName}
+        onChangeText={setDisplayName}
+        autoCapitalize="words"
+        maxLength={40}
+      />
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
       <Field label="Contraseña (mínimo 8 caracteres)" value={password} onChangeText={setPassword} secureTextEntry />
       <ErrorText>{error}</ErrorText>

@@ -75,7 +75,11 @@ export class InviteMemberUseCase {
 export class CreateInviteLinkUseCase {
   constructor(private readonly groups: GroupRepository) {}
 
-  async execute(input: { groupId: string; userId: string; expiresInDays: number }): Promise<{ link: InviteLink; token: string }> {
+  async execute(input: {
+    groupId: string;
+    userId: string;
+    expiresInDays: number;
+  }): Promise<{ link: InviteLink; token: string }> {
     if (!(await this.groups.findForMember(input.groupId, input.userId))) throw new GroupNotFoundError();
     const token = generateInviteToken();
     const link = await this.groups.createInviteLink({

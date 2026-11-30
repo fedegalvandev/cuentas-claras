@@ -7,7 +7,9 @@ import type { Currency } from '../api/types';
 /** Carga datos al enfocar la pantalla (también al volver desde otra) y expone reload(). */
 export function useLoad<T>(fn: () => Promise<T>) {
   const fnRef = useRef(fn);
-  fnRef.current = fn;
+  useEffect(() => {
+    fnRef.current = fn;
+  });
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,7 +25,11 @@ export function useLoad<T>(fn: () => Promise<T>) {
     }
   }, []);
 
-  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
   return { data, error, loading, reload };
 }
 
@@ -33,7 +39,10 @@ let currenciesPromise: Promise<Currency[]> | null = null;
 export function useCurrencies(): Currency[] {
   const [list, setList] = useState<Currency[]>([]);
   useEffect(() => {
-    currenciesPromise ??= currenciesApi.list().catch((e) => { currenciesPromise = null; throw e; });
+    currenciesPromise ??= currenciesApi.list().catch((e) => {
+      currenciesPromise = null;
+      throw e;
+    });
     currenciesPromise.then(setList).catch(() => undefined);
   }, []);
   return list;

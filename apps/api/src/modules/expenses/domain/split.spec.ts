@@ -69,7 +69,9 @@ describe('estrategias de división', () => {
 
   it('SELECTED: exige al menos uno y que sean miembros', () => {
     const strategy = SplitStrategyFactory.create('SELECTED');
-    expect(() => strategy.split({ totalMinor: 10n, groupMemberIds: members, selectedUserIds: [] })).toThrow(NoParticipantsError);
+    expect(() => strategy.split({ totalMinor: 10n, groupMemberIds: members, selectedUserIds: [] })).toThrow(
+      NoParticipantsError,
+    );
     expect(() => strategy.split({ totalMinor: 10n, groupMemberIds: members, selectedUserIds: ['zzz'] })).toThrow(
       ParticipantNotMemberError,
     );

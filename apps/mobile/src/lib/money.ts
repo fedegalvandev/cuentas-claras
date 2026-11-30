@@ -52,4 +52,3 @@ export const extractToken = (input: string): string => {
   const match = input.match(/token=([A-Za-z0-9_-]+)/);
   return (match ? match[1] : input).trim();
 };
-

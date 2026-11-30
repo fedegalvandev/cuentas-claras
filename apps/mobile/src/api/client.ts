@@ -8,19 +8,31 @@ export const API_URL: string =
 let token: string | null = null;
 let onUnauthorized: (() => void) | null = null;
 
-export const setAuthToken = (value: string | null): void => { token = value; };
-export const setUnauthorizedHandler = (fn: (() => void) | null): void => { onUnauthorized = fn; };
+export const setAuthToken = (value: string | null): void => {
+  token = value;
+};
+export const setUnauthorizedHandler = (fn: (() => void) | null): void => {
+  onUnauthorized = fn;
+};
 export const authHeaders = (): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {});
 
 export class ApiError extends Error {
-  constructor(message: string, public status: number, public code?: string) {
+  constructor(
+    message: string,
+    public status: number,
+    public code?: string,
+  ) {
     super(message);
   }
 }
 
 export const messageOf = (e: unknown): string => (e instanceof Error ? e.message : 'Error inesperado');
 
-interface Options { method?: string; body?: unknown; form?: FormData }
+interface Options {
+  method?: string;
+  body?: unknown;
+  form?: FormData;
+}
 
 /** Cliente fetch mínimo: agrega el JWT, parsea JSON y convierte errores en ApiError. */
 export async function api<T>(path: string, { method = 'GET', body, form }: Options = {}): Promise<T> {
@@ -42,7 +54,7 @@ export async function api<T>(path: string, { method = 'GET', body, form }: Optio
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     // class-validator devuelve `message` como array; los errores de dominio, como string.
-    const message = Array.isArray(data?.message) ? data.message.join('\n') : data?.message ?? `Error ${res.status}`;
+    const message = Array.isArray(data?.message) ? data.message.join('\n') : (data?.message ?? `Error ${res.status}`);
     if (res.status === 401 && token && !path.startsWith('/auth/login')) onUnauthorized?.(); // token vencido
     throw new ApiError(message, res.status, data?.code);
   }

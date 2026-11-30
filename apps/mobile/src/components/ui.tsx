@@ -1,22 +1,53 @@
 import { ReactNode } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleProp,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  View,
+  ViewStyle,
 } from 'react-native';
 
 // Kit de UI mínimo: lo justo para no repetir estilos en cada pantalla.
-export const colors = { primary: '#1d6f5f', bg: '#f6f7f8', card: '#ffffff', text: '#1b1f23', muted: '#6b7280', danger: '#b42318', border: '#d9dde1' };
+export const colors = {
+  primary: '#1d6f5f',
+  bg: '#f6f7f8',
+  card: '#ffffff',
+  text: '#1b1f23',
+  muted: '#6b7280',
+  danger: '#b42318',
+  border: '#d9dde1',
+};
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   if (!scroll) return <View style={styles.screen}>{children}</View>;
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={{ backgroundColor: colors.bg }}
+      contentContainerStyle={styles.screen}
+      keyboardShouldPersistTaps="handled"
+    >
       {children}
     </ScrollView>
   );
 }
 
-export function Button({ title, onPress, loading, disabled, variant = 'primary' }: {
-  title: string; onPress: () => void; loading?: boolean; disabled?: boolean; variant?: 'primary' | 'secondary' | 'danger';
+export function Button({
+  title,
+  onPress,
+  loading,
+  disabled,
+  variant = 'primary',
+}: {
+  title: string;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+  variant?: 'primary' | 'secondary' | 'danger';
 }) {
   const off = disabled || loading;
   return (
@@ -24,9 +55,16 @@ export function Button({ title, onPress, loading, disabled, variant = 'primary' 
       accessibilityRole="button"
       onPress={onPress}
       disabled={off}
-      style={[styles.button, variant === 'secondary' && styles.buttonSecondary, variant === 'danger' && styles.buttonDanger, off && { opacity: 0.5 }]}
+      style={[
+        styles.button,
+        variant === 'secondary' && styles.buttonSecondary,
+        variant === 'danger' && styles.buttonDanger,
+        off && { opacity: 0.5 },
+      ]}
     >
-      {loading ? <ActivityIndicator color={variant === 'secondary' ? colors.primary : '#fff'} /> : (
+      {loading ? (
+        <ActivityIndicator color={variant === 'secondary' ? colors.primary : '#fff'} />
+      ) : (
         <Text style={[styles.buttonText, variant === 'secondary' && { color: colors.primary }]}>{title}</Text>
       )}
     </Pressable>
@@ -69,7 +107,10 @@ export function CheckRow({ label, checked, onToggle }: { label: string; checked:
 
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, selected && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+    <Pressable
+      onPress={onPress}
+      style={[styles.chip, selected && { backgroundColor: colors.primary, borderColor: colors.primary }]}
+    >
       <Text style={{ color: selected ? '#fff' : colors.text }}>{label}</Text>
     </Pressable>
   );
@@ -77,15 +118,51 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
 
 const styles = StyleSheet.create({
   screen: { padding: 16, gap: 14, flexGrow: 1, backgroundColor: colors.bg },
-  button: { backgroundColor: colors.primary, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 10, alignItems: 'center' },
+  button: {
+    backgroundColor: colors.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
   buttonSecondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.primary },
   buttonDanger: { backgroundColor: colors.danger },
   buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
   label: { color: colors.muted, fontSize: 13 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, fontSize: 16, backgroundColor: '#fff', color: colors.text },
-  card: { backgroundColor: colors.card, borderRadius: 12, padding: 14, gap: 6, borderWidth: 1, borderColor: colors.border },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    padding: 12,
+    fontSize: 16,
+    backgroundColor: '#fff',
+    color: colors.text,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    padding: 14,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 1, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff' },
+  box: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: '#fff',
+  },
 });

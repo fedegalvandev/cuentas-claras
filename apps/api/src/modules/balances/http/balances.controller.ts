@@ -20,7 +20,10 @@ export class BalancesController {
   constructor(private readonly getBalances: GetBalancesUseCase) {}
 
   @Get()
-  async get(@CurrentUser() user: AuthUser, @Param('groupId', ParseUUIDPipe) groupId: string): Promise<BalancesResponse> {
+  async get(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+  ): Promise<BalancesResponse> {
     const balances = await this.getBalances.execute(groupId, user.id);
     // Mapper inline (DTO + Mapper): bigint -> number para JSON.
     return {

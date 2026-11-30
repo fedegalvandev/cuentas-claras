@@ -8,13 +8,20 @@ export interface CurrencyBalance {
   currency: string;
   members: { userId: string; displayName: string; netMinor: bigint }[];
   settlements: {
-    fromUserId: string; fromName: string; toUserId: string; toName: string; amountMinor: bigint;
+    fromUserId: string;
+    fromName: string;
+    toUserId: string;
+    toName: string;
+    amountMinor: bigint;
   }[];
 }
 
 @Injectable()
 export class GetBalancesUseCase {
-  constructor(private readonly groups: GroupRepository, private readonly expenses: ExpenseRepository) {}
+  constructor(
+    private readonly groups: GroupRepository,
+    private readonly expenses: ExpenseRepository,
+  ) {}
 
   async execute(groupId: string, userId: string): Promise<CurrencyBalance[]> {
     const group = await this.groups.findForMember(groupId, userId);
@@ -27,10 +34,16 @@ export class GetBalancesUseCase {
       const byUser = net.get(currency)!;
       return {
         currency,
-        members: group.members.map((m) => ({ userId: m.userId, displayName: m.displayName, netMinor: byUser.get(m.userId) ?? 0n })),
+        members: group.members.map((m) => ({
+          userId: m.userId,
+          displayName: m.displayName,
+          netMinor: byUser.get(m.userId) ?? 0n,
+        })),
         settlements: computeSettlements(byUser).map((s) => ({
-          fromUserId: s.fromUserId, fromName: name(s.fromUserId),
-          toUserId: s.toUserId, toName: name(s.toUserId),
+          fromUserId: s.fromUserId,
+          fromName: name(s.fromUserId),
+          toUserId: s.toUserId,
+          toName: name(s.toUserId),
           amountMinor: s.amountMinor,
         })),
       };

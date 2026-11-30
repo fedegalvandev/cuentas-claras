@@ -18,7 +18,11 @@ export default function NewGroupScreen() {
     setBusy(true);
     setError(null);
     try {
-      const group = await groupsApi.create({ name: name.trim(), description: description.trim() || undefined, defaultCurrency: currency });
+      const group = await groupsApi.create({
+        name: name.trim(),
+        description: description.trim() || undefined,
+        defaultCurrency: currency,
+      });
       router.replace({ pathname: '/groups/[id]', params: { id: group.id } });
     } catch (e) {
       setError(messageOf(e));
@@ -28,8 +32,22 @@ export default function NewGroupScreen() {
 
   return (
     <Screen>
-      <Field label="Nombre" value={name} onChangeText={setName} autoCapitalize="sentences" placeholder="Viaje a Bariloche" maxLength={120} />
-      <Field label="Descripción (opcional)" value={description} onChangeText={setDescription} autoCapitalize="sentences" multiline maxLength={500} />
+      <Field
+        label="Nombre"
+        value={name}
+        onChangeText={setName}
+        autoCapitalize="sentences"
+        placeholder="Viaje a Bariloche"
+        maxLength={120}
+      />
+      <Field
+        label="Descripción (opcional)"
+        value={description}
+        onChangeText={setDescription}
+        autoCapitalize="sentences"
+        multiline
+        maxLength={500}
+      />
       <Muted>Moneda por defecto</Muted>
       <CurrencyPicker value={currency} currencies={currencies} onChange={setCurrency} />
       <ErrorText>{error}</ErrorText>

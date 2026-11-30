@@ -9,8 +9,11 @@ import { GroupWithMembers } from '../../groups/domain/group.entity';
 import { AttachmentMeta, Expense } from '../domain/expense.entity';
 import { ExpenseRepository } from '../domain/expense.repository';
 import {
-  AttachmentNotFoundError, AttachmentTooLargeError, AttachmentTypeNotAllowedError,
-  ExpenseNotFoundError, ParticipantNotMemberError,
+  AttachmentNotFoundError,
+  AttachmentTooLargeError,
+  AttachmentTypeNotAllowedError,
+  ExpenseNotFoundError,
+  ParticipantNotMemberError,
 } from '../domain/expenses.errors';
 import { ExpenseCreatedEvent } from '../domain/events/expense-created.event';
 import { SplitStrategyFactory } from '../domain/split-strategy.factory';
@@ -80,8 +83,16 @@ export class CreateExpenseUseCase {
 
 @Injectable()
 export class ListExpensesUseCase {
-  constructor(private readonly groups: GroupRepository, private readonly expenses: ExpenseRepository) {}
-  async execute(groupId: string, userId: string, limit: number, offset: number): Promise<{ items: Expense[]; total: number }> {
+  constructor(
+    private readonly groups: GroupRepository,
+    private readonly expenses: ExpenseRepository,
+  ) {}
+  async execute(
+    groupId: string,
+    userId: string,
+    limit: number,
+    offset: number,
+  ): Promise<{ items: Expense[]; total: number }> {
     await requireMember(this.groups, groupId, userId);
     return this.expenses.list(groupId, limit, offset);
   }
@@ -89,7 +100,10 @@ export class ListExpensesUseCase {
 
 @Injectable()
 export class GetExpenseUseCase {
-  constructor(private readonly groups: GroupRepository, private readonly expenses: ExpenseRepository) {}
+  constructor(
+    private readonly groups: GroupRepository,
+    private readonly expenses: ExpenseRepository,
+  ) {}
   async execute(groupId: string, expenseId: string, userId: string): Promise<Expense> {
     await requireMember(this.groups, groupId, userId);
     const expense = await this.expenses.findById(groupId, expenseId);

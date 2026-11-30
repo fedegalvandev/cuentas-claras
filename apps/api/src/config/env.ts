@@ -17,7 +17,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const jwtSecret = source.JWT_SECRET ?? '';
   if (jwtSecret.length < 16) throw new Error('JWT_SECRET debe tener al menos 16 caracteres');
   const attachmentMaxBytes = Number(source.ATTACHMENT_MAX_BYTES ?? ATTACHMENT_HARD_LIMIT_BYTES);
-  if (!Number.isInteger(attachmentMaxBytes) || attachmentMaxBytes < 1 || attachmentMaxBytes > ATTACHMENT_HARD_LIMIT_BYTES) {
+  if (
+    !Number.isInteger(attachmentMaxBytes) ||
+    attachmentMaxBytes < 1 ||
+    attachmentMaxBytes > ATTACHMENT_HARD_LIMIT_BYTES
+  ) {
     throw new Error(`ATTACHMENT_MAX_BYTES debe ser un entero entre 1 y ${ATTACHMENT_HARD_LIMIT_BYTES}`);
   }
   return {

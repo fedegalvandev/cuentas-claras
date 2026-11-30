@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
 import { messageOf } from '../../../../../src/api/client';
+import type { GroupDetail } from '../../../../../src/api/types';
 import { expensesApi, groupsApi } from '../../../../../src/api/endpoints';
 import { AttachmentPicker, PickedFile } from '../../../../../src/components/AttachmentPicker';
 import { CurrencyPicker } from '../../../../../src/components/CurrencyPicker';
@@ -13,28 +14,33 @@ import { normalizeAmountInput, toDateString } from '../../../../../src/lib/money
 
 export default function NewExpenseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: group, loading, error: loadError } = useLoad(() => groupsApi.get(id));
+  if (loading) return <Loading />;
+  if (!group)
+    return (
+      <Screen>
+        <ErrorText>{loadError}</ErrorText>
+      </Screen>
+    );
+  // El formulario se monta recién con el grupo cargado: su estado inicial ya sale de ahí (sin effects).
+  return <ExpenseForm key={group.id} groupId={id} group={group} />;
+}
+
+function ExpenseForm({ groupId: id, group }: { groupId: string; group: GroupDetail }) {
   const { user } = useAuth();
   const currencies = useCurrencies();
-  const { data: group, loading, error: loadError } = useLoad(() => groupsApi.get(id));
 
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState('ARS');
+  // Por defecto: moneda del grupo, quien carga como pagador, y todos como participantes.
+  const [currency, setCurrency] = useState(group.defaultCurrency);
   const [paidBy, setPaidBy] = useState(user!.id);
   const [splitAll, setSplitAll] = useState(true);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(group.members.map((m) => m.userId)));
   const [date, setDate] = useState(new Date()); // por defecto: hoy
   const [file, setFile] = useState<PickedFile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  // Moneda por defecto: la del grupo. Participantes seleccionados por defecto: todos.
-  useEffect(() => {
-    if (group) {
-      setCurrency(group.defaultCurrency);
-      setSelected(new Set(group.members.map((m) => m.userId)));
-    }
-  }, [group]);
 
   const toggle = (userId: string) =>
     setSelected((prev) => {
@@ -46,7 +52,10 @@ export default function NewExpenseScreen() {
   const submit = async () => {
     setError(null);
     const normalized = normalizeAmountInput(amount, currency, currencies);
-    if (!normalized) return setError(`Monto inválido. Usá solo números, con hasta ${currencies.find((c) => c.code === currency)?.minorUnits ?? 2} decimales.`);
+    if (!normalized)
+      return setError(
+        `Monto inválido. Usá solo números, con hasta ${currencies.find((c) => c.code === currency)?.minorUnits ?? 2} decimales.`,
+      );
     if (!splitAll && selected.size === 0) return setError('Elegí al menos un participante.');
 
     setBusy(true);
@@ -62,8 +71,14 @@ export default function NewExpenseScreen() {
       });
       if (file) {
         // El adjunto se sube aparte: si falla, el gasto ya quedó guardado.
-        await expensesApi.upload(id, expense.id, file).catch((e) =>
-          Alert.alert('Gasto guardado, pero el adjunto falló', `${messageOf(e)}\nPodés volver a intentarlo desde el detalle del gasto.`));
+        await expensesApi
+          .upload(id, expense.id, file)
+          .catch((e) =>
+            Alert.alert(
+              'Gasto guardado, pero el adjunto falló',
+              `${messageOf(e)}\nPodés volver a intentarlo desde el detalle del gasto.`,
+            ),
+          );
       }
       router.back();
     } catch (e) {
@@ -72,16 +87,27 @@ export default function NewExpenseScreen() {
     }
   };
 
-  if (loading) return <Loading />;
   return (
     <Screen>
-      <ErrorText>{loadError}</ErrorText>
-      <Field label="Descripción" value={description} onChangeText={setDescription} autoCapitalize="sentences" maxLength={200} placeholder="Cena en La Perla" />
+      <Field
+        label="Descripción"
+        value={description}
+        onChangeText={setDescription}
+        autoCapitalize="sentences"
+        maxLength={200}
+        placeholder="Cena en La Perla"
+      />
 
       <Muted>Monto y moneda</Muted>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Field label="Monto" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="1500.50" />
+          <Field
+            label="Monto"
+            value={amount}
+            onChangeText={setAmount}
+            keyboardType="decimal-pad"
+            placeholder="1500.50"
+          />
         </View>
         <View style={{ justifyContent: 'flex-end' }}>
           <CurrencyPicker value={currency} currencies={currencies} onChange={setCurrency} />
@@ -90,16 +116,29 @@ export default function NewExpenseScreen() {
 
       <Muted>¿Quién pagó?</Muted>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {group?.members.map((m) => <Chip key={m.userId} label={m.displayName} selected={paidBy === m.userId} onPress={() => setPaidBy(m.userId)} />)}
+        {group?.members.map((m) => (
+          <Chip
+            key={m.userId}
+            label={m.displayName}
+            selected={paidBy === m.userId}
+            onPress={() => setPaidBy(m.userId)}
+          />
+        ))}
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={{ fontSize: 16 }}>Dividir entre todos</Text>
         <Switch value={splitAll} onValueChange={setSplitAll} />
       </View>
-      {!splitAll && group?.members.map((m) => (
-        <CheckRow key={m.userId} label={m.displayName} checked={selected.has(m.userId)} onToggle={() => toggle(m.userId)} />
-      ))}
+      {!splitAll &&
+        group?.members.map((m) => (
+          <CheckRow
+            key={m.userId}
+            label={m.displayName}
+            checked={selected.has(m.userId)}
+            onToggle={() => toggle(m.userId)}
+          />
+        ))}
 
       <Muted>Fecha</Muted>
       <DateField value={date} onChange={setDate} />
@@ -107,7 +146,12 @@ export default function NewExpenseScreen() {
       <AttachmentPicker file={file} onChange={setFile} />
 
       <ErrorText>{error}</ErrorText>
-      <Button title="Guardar gasto" onPress={() => void submit()} loading={busy} disabled={!description.trim() || !amount} />
+      <Button
+        title="Guardar gasto"
+        onPress={() => void submit()}
+        loading={busy}
+        disabled={!description.trim() || !amount}
+      />
     </Screen>
   );
 }
