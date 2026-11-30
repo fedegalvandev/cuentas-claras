@@ -39,16 +39,32 @@ Para bajar todo sin borrar datos: `npm run down`. Para borrar también la base y
 
 Postgres se publica en el puerto `5433` del host (no en el 5432, para no chocar con un Postgres local). Si cambiás `POSTGRES_HOST_PORT` en `.env`, usá ese puerto en `DATABASE_URL` cuando corras Prisma o la API fuera de Docker.
 
-## Correr la app mobile
+## Levantar todo: Docker (API y base) + app mobile
+
+Orden recomendado, cada paso en su propia terminal:
 
 ```bash
+# Terminal 1: base de datos y API (dejala corriendo)
+cp .env.example .env          # solo la primera vez; completá las contraseñas (ver "Levantar la base y la API")
+npm run up                    # = docker compose up --build
+
+# Terminal 2: verificá que la API responde antes de seguir
+curl http://localhost:3000/health         # {"status":"ok","database":"up"}
+
+# Terminal 2 (misma): configurá la app mobile la primera vez
 cd apps/mobile
-cp .env.example .env          # elegí la URL de tu entorno (ver abajo)
+cp .env.example .env          # elegí la URL según tu entorno (ver abajo)
 cd ../..
+
+# Terminal 3: la app mobile
 npm run mobile                # = npx expo start
 ```
 
-Después, en la terminal de Expo: `a` para Android, `i` para iOS, o escaneá el QR con Expo Go.
+En la terminal de Expo: `a` abre Android, `i` abre iOS, o escaneá el QR con Expo Go.
+
+**Antes de abrir la app**, la API tiene que estar arriba (Terminal 1). Si el emulador muestra "No se pudo conectar con la API", casi siempre es porque Docker no está corriendo o `EXPO_PUBLIC_API_URL` no coincide con tu entorno.
+
+**Para bajar todo:** `Ctrl+C` en la terminal de Expo, y `npm run down` para los contenedores (los datos se conservan).
 
 **Si cambiás `EXPO_PUBLIC_API_URL`, reiniciá Expo con caché limpia:** `npx expo start -c`. Expo incrusta las variables `EXPO_PUBLIC_*` al compilar.
 
@@ -86,6 +102,19 @@ Flujo sugerido en la app:
 6. **Ver el balance**: en la pantalla del grupo, el bloque "Tu estado" muestra un bloque por moneda con el mensaje de tu saldo.
 
 Desde Swagger (`/docs`) también podés probar cada endpoint: en "Authorize" pegá el `accessToken` que devuelve `POST /auth/login`.
+
+## Ver la base de datos con Prisma Studio
+
+Interfaz visual de las tablas (puede ver y editar filas). Con la base de Docker arriba (`npm run up` o `npm run db:up`):
+
+```bash
+cd apps/api
+DATABASE_URL="postgresql://cuentas:$(grep '^POSTGRES_PASSWORD=' ../../.env | cut -d= -f2-)@localhost:5433/cuentas_claras" npx prisma studio
+```
+
+Se abre en `http://localhost:5555`. Usa la base de **desarrollo** (`cuentas_claras`), no la de test. Si la contraseña tiene caracteres como `@ : / # ?`, tiene que ir URL-encoded.
+
+Para cualquier otro cliente (TablePlus, DBeaver, pgAdmin): host `localhost`, puerto `5433`, base `cuentas_claras`, usuario `cuentas`, la contraseña de `POSTGRES_PASSWORD`, SSL deshabilitado.
 
 ## Tests
 
@@ -157,7 +186,7 @@ Revisá `.env`. Después de cambiarlo, `npm run down && npm run up`.
 La `DATABASE_URL` apunta a `postgres:5432` (el host de compose). Fuera de Docker usá `localhost:5433`.
 
 **Las migraciones fallan o la base quedó con datos viejos**
-Si cambiaste `POSTGRES_PASSWORD`, Postgres no la actualiza en un volumen existente. Para empezar de cero: `docker compose down -v && npm run up` (borra la base y los adjuntos).
+Si cambiaste `POSTGRES_PASSWORD` en `.env`, Postgres no la actualiza en un volumen existente. Cambiala en la base, sin perder datos: `docker compose exec postgres psql -U cuentas -d cuentas_claras -c "ALTER USER cuentas PASSWORD 'NUEVA';"`, y después actualizá `DATABASE_URL` con la misma contraseña y corré `docker compose up -d --force-recreate api`. Para empezar de cero en cambio: `docker compose down -v && npm run up` (borra la base y los adjuntos).
 
 **En Android, la app dice "No se pudo conectar con la API"**
 
