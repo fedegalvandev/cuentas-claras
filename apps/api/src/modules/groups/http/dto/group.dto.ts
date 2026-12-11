@@ -60,3 +60,8 @@ export class CreatedInviteLinkResponseDto extends InviteLinkResponseDto {
   token!: string;
   url!: string;
 }
+
+export class InviteResultResponseDto {
+  /** `added`: ya tenía cuenta y quedó como miembro. `invited`: invitación pendiente hasta que se registre. */
+  status!: 'added' | 'invited';
+}

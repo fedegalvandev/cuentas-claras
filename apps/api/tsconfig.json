@@ -18,5 +18,5 @@
     "types": ["node", "jest", "multer"],
     "rootDir": "."
   },
-  "include": ["src", "test", "prisma/seed.ts", "prisma.config.ts"]
+  "include": ["src", "test", "scripts", "prisma/seed.ts", "prisma.config.ts"]
 }

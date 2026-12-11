@@ -3,14 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../shared/http/decorators/current-user.decorator';
 import { AuthUser, JwtAuthGuard } from '../../../shared/http/guards/jwt-auth.guard';
 import { GetBalancesUseCase } from '../application/get-balances.use-case';
-
-interface BalancesResponse {
-  currencies: {
-    currency: string;
-    members: { userId: string; displayName: string; netMinor: number }[];
-    settlements: { fromUserId: string; fromName: string; toUserId: string; toName: string; amountMinor: number }[];
-  }[];
-}
+import { BalancesResponseDto } from './dto/balance.dto';
 
 @ApiTags('balances')
 @ApiBearerAuth()
@@ -23,7 +16,7 @@ export class BalancesController {
   async get(
     @CurrentUser() user: AuthUser,
     @Param('groupId', ParseUUIDPipe) groupId: string,
-  ): Promise<BalancesResponse> {
+  ): Promise<BalancesResponseDto> {
     const balances = await this.getBalances.execute(groupId, user.id);
     // Mapper inline (DTO + Mapper): bigint -> number para JSON.
     return {

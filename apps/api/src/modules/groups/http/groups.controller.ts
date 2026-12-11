@@ -21,6 +21,7 @@ import {
   GroupResponseDto,
   InviteByEmailDto,
   InviteLinkResponseDto,
+  InviteResultResponseDto,
   JoinGroupDto,
 } from './dto/group.dto';
 import { toGroupDetailDto, toGroupDto, toInviteLinkDto } from './mappers/group.mapper';
@@ -68,7 +69,7 @@ export class GroupsController {
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: InviteByEmailDto,
-  ): Promise<{ status: 'added' | 'invited' }> {
+  ): Promise<InviteResultResponseDto> {
     return this.inviteMember.execute({ groupId: id, userId: user.id, email: dto.email });
   }
 
