@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+# Si llega un push nuevo a la misma rama, se cancela la corrida anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, tipos y tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # El cliente de Prisma no se versiona (apps/api/src/generated): hay que generarlo antes de compilar.
+      - run: npm run prisma:generate
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      # Los tipos de la app salen del Swagger de la API: si cambió un DTO y no se regeneraron, falla.
+      - name: Tipos de la API al día
+        run: |
+          npm run api:types
+          git diff --exit-code -- apps/api/openapi.json apps/mobile/src/api/schema.ts
+
+  e2e:
+    name: Tests e2e de la API
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cuentas
+          POSTGRES_PASSWORD: cuentas
+          POSTGRES_DB: cuentas_claras_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cuentas -d cuentas_claras_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://cuentas:cuentas@localhost:5432/cuentas_claras_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run test:e2e

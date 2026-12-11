@@ -7,3 +7,7 @@ coverage/
 apps/api/src/generated/
 *.log
 .DS_Store
+
+# Salida local de graphify (grafo de conocimiento, trae rutas de mi máquina) y tsconfig que Expo genera si se lo levanta desde la raíz
+graphify-out/
+/tsconfig.json

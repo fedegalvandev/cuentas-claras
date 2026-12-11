@@ -1,5 +1,7 @@
 # Cuentas Claras
 
+[![CI](https://github.com/fedegalvandev/cuentas-claras/actions/workflows/ci.yml/badge.svg)](https://github.com/fedegalvandev/cuentas-claras/actions/workflows/ci.yml)
+
 App de gastos compartidos tipo Splitwise, hecha para practicar desarrollo full stack. Monorepo local, sin despliegue a producción.
 
 - **API**: NestJS 12 + Prisma 7 + PostgreSQL 16 (`apps/api`)
