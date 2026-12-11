@@ -122,7 +122,7 @@ Para cualquier otro cliente (TablePlus, DBeaver, pgAdmin): host `localhost`, pue
 
 ```bash
 npm test          # unitarios de la API (30: división, redondeo, balances, adjuntos) y de la app (44: montos, schemas, login)
-npm run test:e2e  # e2e de auth, grupos, gastos, balances y adjuntos (13), contra una base de TEST
+npm run test:e2e  # e2e de auth, grupos, gastos, balances y adjuntos (13), contra una base de TEST (requiere Node 24.9+)
 npm run lint      # ESLint en la API y en la app
 npm run typecheck # tsc en la API y en la app
 npm run format:check
