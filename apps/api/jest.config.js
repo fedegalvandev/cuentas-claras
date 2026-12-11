@@ -29,6 +29,9 @@ module.exports = {
       testRegex: '.*\\.e2e-spec\\.ts$',
       globalSetup: '<rootDir>/global-setup.ts',
       setupFiles: ['<rootDir>/set-env.ts'],
+      // El cliente de Prisma generado es TypeScript pero importa con extensión .js (estilo ESM): Jest debe
+      // resolver './internal/class.js' como class.ts. Sin esto falla en Node 24 (en Node 27 se resolvía solo).
+      moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
       transform,
       transformIgnorePatterns,
     },
