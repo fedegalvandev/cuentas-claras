@@ -119,11 +119,12 @@ Para cualquier otro cliente (TablePlus, DBeaver, pgAdmin): host `localhost`, pue
 ## Tests
 
 ```bash
-npm test          # unitarios del dominio (30): división, redondeo, balances, parseo de montos, adjuntos
+npm test          # unitarios de la API (30: división, redondeo, balances, adjuntos) y de la app (44: montos, schemas, login)
 npm run test:e2e  # e2e de auth, grupos, gastos, balances y adjuntos (13), contra una base de TEST
 npm run lint      # ESLint en la API y en la app
 npm run typecheck # tsc en la API y en la app
 npm run format:check
+npm run api:types # regenera los tipos de la app desde el Swagger de la API (ver docs/MOBILE.md)
 ```
 
 Los e2e usan la base `cuentas_claras_test` (variable `TEST_DATABASE_URL`) y **nunca** la de desarrollo. Para correrlos en local necesitás un Postgres accesible. Con compose:
@@ -216,7 +217,7 @@ Es una limitación conocida con Expo Go. Abrí la app, entrá a "Unirse con link
 
 ```
 apps/api/        API NestJS (Dockerfile, prisma/, src/, test/)
-apps/mobile/     App Expo (app/ con rutas, src/ con API, auth y componentes)
-docs/            Arquitectura y modelo de datos
+apps/mobile/     App Expo (app/ con rutas, src/ con API, queries, formularios, estilos y componentes)
+docs/            Arquitectura, modelo de datos, Docker, app mobile y roadmap
 docker-compose.yml, .env.example, .nvmrc
 ```

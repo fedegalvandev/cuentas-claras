@@ -15,6 +15,9 @@ Expo app (apps/mobile) ──HTTP/JSON + JWT──▶ NestJS API (apps/api) ─�
 | Monorepo                     | **npm workspaces** (`apps/*`)                                                     | Sin Turborepo ni Nx: dos proyectos no lo justifican                                                     |
 | Mobile                       | Expo + **Expo Router**                                                            | Rutas por archivo, menos código de navegación que React Navigation a mano                               |
 | Cliente HTTP (mobile)        | `fetch` nativo                                                                    | Sin axios: la API es chica                                                                              |
+| Datos del servidor (mobile)  | **TanStack Query**                                                                | Caché, reintentos e invalidación tras cada mutación, en vez de `useState` + `useEffect` por pantalla    |
+| Formularios (mobile)         | **react-hook-form** + **zod**                                                     | Error por campo y reglas en un schema por formulario; la API sigue siendo la fuente de verdad           |
+| Tipos de la API (mobile)     | **openapi-typescript** sobre el Swagger de la API                                 | Los tipos no se escriben a mano: si cambia un DTO, el compilador marca lo que dejó de coincidir         |
 | Token en el celular          | `expo-secure-store`                                                               | Guardar el JWT en `AsyncStorage` es inseguro                                                            |
 | Hash de password             | **`@node-rs/argon2`**                                                             | Binarios precompilados: no requiere compilar en Docker (a diferencia de `argon2` nativo)                |
 | Hash del token de invitación | **SHA-256**                                                                       | El token ya tiene 256 bits de entropía aleatoria; un hash lento (argon2) no agrega seguridad y sí costo |
@@ -92,10 +95,12 @@ cuentas-claras/
 │       │   ├── (app)/            # requiere sesión
 │       │   └── join.tsx
 │       ├── src/
-│       │   ├── api/              # cliente fetch + funciones por recurso
+│       │   ├── api/              # cliente fetch, endpoints, types.ts y schema.ts (generado desde OpenAPI)
 │       │   ├── auth/             # contexto de sesión + secure store
-│       │   ├── lib/              # formato de moneda, mensaje de balance
-│       │   └── components/
+│       │   ├── lib/              # queries.ts (TanStack Query), schemas.ts (zod), money.ts (formato)
+│       │   ├── components/       # kit de UI (ui.tsx), FormField y pickers
+│       │   └── styles/           # theme.ts (tokens) y StyleSheets separados de los componentes
+│       ├── __tests__/            # tests de pantallas (fuera de app/ para que no sean rutas)
 │       └── app.json
 ```
 
@@ -424,6 +429,8 @@ Cada patrón lleva un comentario al inicio de su archivo con el formato `// PATR
 | ------------------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------ |
 | Dominio: división, redondeo, subconjunto, balance neto, parseo de montos | `apps/api/src/modules/*/domain/**/*.spec.ts` | Jest, sin Nest ni DB                       |
 | E2E: registro/login y creación de gasto                                  | `apps/api/test/*.e2e-spec.ts`                | Jest + supertest contra Postgres de Docker |
+| Mobile: formato de montos, balances, fechas y schemas de formularios     | `apps/mobile/src/lib/*.test.ts`              | Jest (`jest-expo`), sin renderizar         |
+| Mobile: flujo de la pantalla de login                                    | `apps/mobile/__tests__/*.test.tsx`           | Jest + React Native Testing Library        |
 
 Casos mínimos de dominio obligatorios:
 
