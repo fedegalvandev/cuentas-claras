@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi } from '../api/endpoints';
 import { setAuthToken, setUnauthorizedHandler } from '../api/client';
+import { queryClient } from '../lib/queryClient';
 import type { AuthResponse, User } from '../api/types';
 
 const TOKEN_KEY = 'accessToken';
@@ -26,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthToken(null);
     setToken(null);
     setUser(null);
+    queryClient.clear(); // la caché es de la sesión: otra cuenta en el mismo celular no debe ver datos de la anterior
     await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => undefined);
   }, []);
 

@@ -1,14 +1,17 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
+import { queryClient } from '../src/lib/queryClient';
+import { common } from '../src/styles/common.styles';
 
 // Con sesión: se ve (app) y /join. Sin sesión: solo (auth). Expo Router redirige solo al cambiar el guard.
 function RootStack() {
   const { token, loading } = useAuth();
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center' }}>
+      <View style={common.centered}>
         <ActivityIndicator />
       </View>
     );
@@ -28,9 +31,11 @@ function RootStack() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <StatusBar style="dark" />
-      <RootStack />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        <RootStack />
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

@@ -1,5 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Alert, Image, View } from 'react-native';
+import { attachmentPicker } from '../styles/pickers.styles';
+import { common } from '../styles/common.styles';
 import { Button, Muted } from './ui';
 
 export interface PickedFile {
@@ -51,24 +53,20 @@ export function AttachmentPicker({
   };
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={attachmentPicker.wrap}>
       {file ? (
         <>
-          <Image
-            source={{ uri: file.uri }}
-            style={{ width: '100%', height: 180, borderRadius: 10 }}
-            resizeMode="cover"
-          />
+          <Image source={{ uri: file.uri }} style={attachmentPicker.preview} resizeMode="cover" />
           <Button title="Quitar adjunto" variant="secondary" onPress={() => onChange(null)} />
         </>
       ) : (
         <>
           <Muted>Adjunto opcional (factura o captura, jpg/png, hasta 5 MB)</Muted>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}>
+          <View style={common.row}>
+            <View style={common.flex1}>
               <Button title="📷 Cámara" variant="secondary" onPress={() => void takePhoto()} />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={common.flex1}>
               <Button title="🖼 Galería" variant="secondary" onPress={() => void pickFromGallery()} />
             </View>
           </View>

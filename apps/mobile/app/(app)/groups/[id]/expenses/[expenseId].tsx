@@ -1,28 +1,29 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Image, Text } from 'react-native';
 import { API_URL, authHeaders } from '../../../../../src/api/client';
-import { expensesApi } from '../../../../../src/api/endpoints';
 import { Card, ErrorText, Loading, Muted, Screen, Title } from '../../../../../src/components/ui';
-import { useCurrencies, useLoad } from '../../../../../src/lib/hooks';
 import { formatDate, formatMoney } from '../../../../../src/lib/money';
+import { queryError, useCurrencies, useExpense } from '../../../../../src/lib/queries';
+import { expenseDetail as styles } from '../../../../../src/styles/screens.styles';
 
 export default function ExpenseDetailScreen() {
   const { id, expenseId } = useLocalSearchParams<{ id: string; expenseId: string }>();
   const currencies = useCurrencies();
-  const { data: e, loading, error } = useLoad(() => expensesApi.get(id, expenseId));
+  const query = useExpense(id, expenseId);
+  const e = query.data;
 
-  if (loading) return <Loading />;
+  if (query.isPending) return <Loading />;
   if (!e)
     return (
       <Screen>
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{queryError(query)}</ErrorText>
       </Screen>
     );
 
   return (
     <Screen>
       <Title>{e.description}</Title>
-      <Text style={{ fontSize: 24, fontWeight: '700' }}>{formatMoney(e.amountMinor, e.currency, currencies)}</Text>
+      <Text style={styles.amount}>{formatMoney(e.amountMinor, e.currency, currencies)}</Text>
       <Muted>
         Pagó {e.paidBy.displayName} · {formatDate(e.expenseDate)}
       </Muted>
@@ -30,7 +31,7 @@ export default function ExpenseDetailScreen() {
       <Title>Le toca a cada uno</Title>
       <Card>
         {e.participants.map((p) => (
-          <Text key={p.userId} style={{ fontSize: 16 }}>
+          <Text key={p.userId} style={styles.participant}>
             {p.displayName}: {formatMoney(p.shareMinor, e.currency, currencies)}
           </Text>
         ))}
@@ -44,7 +45,7 @@ export default function ExpenseDetailScreen() {
         // La API exige el JWT también para descargar el adjunto (solo miembros del grupo).
         <Image
           source={{ uri: `${API_URL}/groups/${id}/expenses/${expenseId}/attachment`, headers: authHeaders() }}
-          style={{ width: '100%', height: 320, borderRadius: 10 }}
+          style={styles.attachment}
           resizeMode="contain"
         />
       ) : (

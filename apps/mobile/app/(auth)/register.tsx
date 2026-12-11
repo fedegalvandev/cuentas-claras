@@ -1,46 +1,35 @@
-import { useState } from 'react';
-import { messageOf } from '../../src/api/client';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
 import { useAuth } from '../../src/auth/AuthContext';
-import { Button, ErrorText, Field, Screen, Title } from '../../src/components/ui';
+import { FormField } from '../../src/components/FormField';
+import { Button, ErrorText, Screen, Title } from '../../src/components/ui';
+import { queryError } from '../../src/lib/queries';
+import { RegisterValues, registerSchema } from '../../src/lib/schemas';
 
 export default function RegisterScreen() {
   const { signUp } = useAuth();
-  const [displayName, setDisplayName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await signUp(email.trim(), password, displayName.trim());
-    } catch (e) {
-      setError(messageOf(e));
-      setBusy(false);
-    }
-  };
+  const { control, handleSubmit } = useForm<RegisterValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { displayName: '', email: '', password: '' },
+  });
+  const register = useMutation({ mutationFn: (v: RegisterValues) => signUp(v.email, v.password, v.displayName) });
+  const submit = handleSubmit((v) => register.mutate(v));
 
   return (
     <Screen>
       <Title>Crear cuenta</Title>
-      <Field
+      <FormField
+        control={control}
+        name="displayName"
         label="Nombre (2 a 40 caracteres)"
-        value={displayName}
-        onChangeText={setDisplayName}
         autoCapitalize="words"
         maxLength={40}
       />
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
-      <Field label="Contraseña (mínimo 8 caracteres)" value={password} onChangeText={setPassword} secureTextEntry />
-      <ErrorText>{error}</ErrorText>
-      <Button
-        title="Registrarme"
-        onPress={() => void submit()}
-        loading={busy}
-        disabled={displayName.trim().length < 2 || !email || password.length < 8}
-      />
+      <FormField control={control} name="email" label="Email" keyboardType="email-address" autoComplete="email" />
+      <FormField control={control} name="password" label="Contraseña (mínimo 8 caracteres)" secureTextEntry />
+      <ErrorText>{queryError(register)}</ErrorText>
+      <Button title="Registrarme" onPress={() => void submit()} loading={register.isPending} />
     </Screen>
   );
 }

@@ -1,157 +1,180 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Alert, Switch, Text, View } from 'react-native';
-import { messageOf } from '../../../../../src/api/client';
 import type { GroupDetail } from '../../../../../src/api/types';
-import { expensesApi, groupsApi } from '../../../../../src/api/endpoints';
 import { AttachmentPicker, PickedFile } from '../../../../../src/components/AttachmentPicker';
 import { CurrencyPicker } from '../../../../../src/components/CurrencyPicker';
 import { DateField } from '../../../../../src/components/DateField';
-import { Button, CheckRow, Chip, ErrorText, Field, Loading, Muted, Screen } from '../../../../../src/components/ui';
+import { FormField } from '../../../../../src/components/FormField';
+import { Button, CheckRow, Chip, ErrorText, Loading, Muted, Screen } from '../../../../../src/components/ui';
 import { useAuth } from '../../../../../src/auth/AuthContext';
-import { useCurrencies, useLoad } from '../../../../../src/lib/hooks';
 import { normalizeAmountInput, toDateString } from '../../../../../src/lib/money';
+import { queryError, useCreateExpense, useCurrencies, useGroup } from '../../../../../src/lib/queries';
+import { ExpenseValues, expenseSchema } from '../../../../../src/lib/schemas';
+import { common } from '../../../../../src/styles/common.styles';
+import { expenseNew as styles } from '../../../../../src/styles/screens.styles';
 
 export default function NewExpenseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: group, loading, error: loadError } = useLoad(() => groupsApi.get(id));
-  if (loading) return <Loading />;
-  if (!group)
+  const group = useGroup(id);
+  if (group.isPending) return <Loading />;
+  if (!group.data)
     return (
       <Screen>
-        <ErrorText>{loadError}</ErrorText>
+        <ErrorText>{queryError(group)}</ErrorText>
       </Screen>
     );
   // El formulario se monta recién con el grupo cargado: su estado inicial ya sale de ahí (sin effects).
-  return <ExpenseForm key={group.id} groupId={id} group={group} />;
+  return <ExpenseForm key={group.data.id} groupId={id} group={group.data} />;
 }
 
 function ExpenseForm({ groupId: id, group }: { groupId: string; group: GroupDetail }) {
   const { user } = useAuth();
   const currencies = useCurrencies();
+  const create = useCreateExpense(id);
+  const [file, setFile] = useState<PickedFile | null>(null); // el adjunto es opcional y no se valida
+  const schema = useMemo(() => expenseSchema(currencies), [currencies]);
 
-  const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
-  // Por defecto: moneda del grupo, quien carga como pagador, y todos como participantes.
-  const [currency, setCurrency] = useState(group.defaultCurrency);
-  const [paidBy, setPaidBy] = useState(user!.id);
-  const [splitAll, setSplitAll] = useState(true);
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(group.members.map((m) => m.userId)));
-  const [date, setDate] = useState(new Date()); // por defecto: hoy
-  const [file, setFile] = useState<PickedFile | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { control, handleSubmit } = useForm<ExpenseValues>({
+    resolver: zodResolver(schema),
+    // Por defecto: moneda del grupo, quien carga como pagador, todos como participantes y hoy como fecha.
+    defaultValues: {
+      description: '',
+      amount: '',
+      currency: group.defaultCurrency,
+      paidByUserId: user!.id,
+      splitAll: true,
+      participantUserIds: group.members.map((m) => m.userId),
+      expenseDate: new Date(),
+    },
+  });
+  const splitAll = useWatch({ control, name: 'splitAll' });
 
-  const toggle = (userId: string) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(userId)) next.add(userId);
-      return next;
-    });
-
-  const submit = async () => {
-    setError(null);
-    const normalized = normalizeAmountInput(amount, currency, currencies);
-    if (!normalized)
-      return setError(
-        `Monto inválido. Usá solo números, con hasta ${currencies.find((c) => c.code === currency)?.minorUnits ?? 2} decimales.`,
-      );
-    if (!splitAll && selected.size === 0) return setError('Elegí al menos un participante.');
-
-    setBusy(true);
-    try {
-      const expense = await expensesApi.create(id, {
-        description: description.trim(),
-        amount: normalized,
-        currency,
-        paidByUserId: paidBy,
-        splitMode: splitAll ? 'ALL' : 'SELECTED',
-        participantUserIds: splitAll ? undefined : [...selected],
-        expenseDate: toDateString(date),
-      });
-      if (file) {
-        // El adjunto se sube aparte: si falla, el gasto ya quedó guardado.
-        await expensesApi
-          .upload(id, expense.id, file)
-          .catch((e) =>
+  const submit = handleSubmit((v) => {
+    const amount = normalizeAmountInput(v.amount, v.currency, currencies);
+    if (!amount) return; // el schema ya lo rechazó; esto solo estrecha el tipo
+    create.mutate(
+      {
+        input: {
+          description: v.description,
+          amount,
+          currency: v.currency,
+          paidByUserId: v.paidByUserId,
+          splitMode: v.splitAll ? 'ALL' : 'SELECTED',
+          participantUserIds: v.splitAll ? undefined : v.participantUserIds,
+          expenseDate: toDateString(v.expenseDate),
+        },
+        file,
+      },
+      {
+        onSuccess: ({ uploadError }) => {
+          if (uploadError) {
             Alert.alert(
               'Gasto guardado, pero el adjunto falló',
-              `${messageOf(e)}\nPodés volver a intentarlo desde el detalle del gasto.`,
-            ),
-          );
-      }
-      router.back();
-    } catch (e) {
-      setError(messageOf(e));
-      setBusy(false);
-    }
-  };
+              `${uploadError}\nPodés volver a intentarlo desde el detalle del gasto.`,
+            );
+          }
+          router.back();
+        },
+      },
+    );
+  });
 
   return (
     <Screen>
-      <Field
+      <FormField
+        control={control}
+        name="description"
         label="Descripción"
-        value={description}
-        onChangeText={setDescription}
         autoCapitalize="sentences"
         maxLength={200}
         placeholder="Cena en La Perla"
       />
 
       <Muted>Monto y moneda</Muted>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Field
-            label="Monto"
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="decimal-pad"
-            placeholder="1500.50"
-          />
+      <View style={common.row}>
+        <View style={common.flex1}>
+          <FormField control={control} name="amount" label="Monto" keyboardType="decimal-pad" placeholder="1500.50" />
         </View>
-        <View style={{ justifyContent: 'flex-end' }}>
-          <CurrencyPicker value={currency} currencies={currencies} onChange={setCurrency} />
+        <View style={common.endAligned}>
+          <Controller
+            control={control}
+            name="currency"
+            render={({ field }) => (
+              <CurrencyPicker value={field.value} currencies={currencies} onChange={field.onChange} />
+            )}
+          />
         </View>
       </View>
 
       <Muted>¿Quién pagó?</Muted>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {group?.members.map((m) => (
-          <Chip
-            key={m.userId}
-            label={m.displayName}
-            selected={paidBy === m.userId}
-            onPress={() => setPaidBy(m.userId)}
-          />
-        ))}
-      </View>
+      <Controller
+        control={control}
+        name="paidByUserId"
+        render={({ field, fieldState }) => (
+          <>
+            <View style={common.rowWrap}>
+              {group.members.map((m) => (
+                <Chip
+                  key={m.userId}
+                  label={m.displayName}
+                  selected={field.value === m.userId}
+                  onPress={() => field.onChange(m.userId)}
+                />
+              ))}
+            </View>
+            <ErrorText>{fieldState.error?.message}</ErrorText>
+          </>
+        )}
+      />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ fontSize: 16 }}>Dividir entre todos</Text>
-        <Switch value={splitAll} onValueChange={setSplitAll} />
+      <View style={common.rowCenterBetween}>
+        <Text style={styles.switchLabel}>Dividir entre todos</Text>
+        <Controller
+          control={control}
+          name="splitAll"
+          render={({ field }) => <Switch value={field.value} onValueChange={field.onChange} />}
+        />
       </View>
-      {!splitAll &&
-        group?.members.map((m) => (
-          <CheckRow
-            key={m.userId}
-            label={m.displayName}
-            checked={selected.has(m.userId)}
-            onToggle={() => toggle(m.userId)}
-          />
-        ))}
+      {!splitAll && (
+        <Controller
+          control={control}
+          name="participantUserIds"
+          render={({ field, fieldState }) => (
+            <>
+              {group.members.map((m) => (
+                <CheckRow
+                  key={m.userId}
+                  label={m.displayName}
+                  checked={field.value.includes(m.userId)}
+                  onToggle={() =>
+                    field.onChange(
+                      field.value.includes(m.userId)
+                        ? field.value.filter((u) => u !== m.userId)
+                        : [...field.value, m.userId],
+                    )
+                  }
+                />
+              ))}
+              <ErrorText>{fieldState.error?.message}</ErrorText>
+            </>
+          )}
+        />
+      )}
 
       <Muted>Fecha</Muted>
-      <DateField value={date} onChange={setDate} />
+      <Controller
+        control={control}
+        name="expenseDate"
+        render={({ field }) => <DateField value={field.value} onChange={field.onChange} />}
+      />
 
       <AttachmentPicker file={file} onChange={setFile} />
 
-      <ErrorText>{error}</ErrorText>
-      <Button
-        title="Guardar gasto"
-        onPress={() => void submit()}
-        loading={busy}
-        disabled={!description.trim() || !amount}
-      />
+      <ErrorText>{queryError(create)}</ErrorText>
+      <Button title="Guardar gasto" onPress={() => void submit()} loading={create.isPending} />
     </Screen>
   );
 }

@@ -1,84 +1,25 @@
-// Tipos de las respuestas de la API (ver docs/ARCHITECTURE.md). Los montos son enteros en unidad mínima.
-export interface User {
-  id: string;
-  email: string;
-  displayName: string;
-}
-export interface AuthResponse {
-  accessToken: string;
-  user: User;
-}
-export interface Currency {
-  code: string;
-  name: string;
-  symbol: string;
-  minorUnits: number;
-}
-export interface Group {
-  id: string;
-  name: string;
-  description: string | null;
-  defaultCurrency: string;
-  createdAt: string;
-}
-export interface Member {
-  userId: string;
-  displayName: string;
-}
-export interface GroupDetail extends Group {
-  members: Member[];
-}
-export interface InviteLink {
-  id: string;
-  expiresAt: string;
-  revokedAt: string | null;
-  createdAt: string;
-}
-export interface CreatedInviteLink extends InviteLink {
-  token: string;
-  url: string;
-}
-export interface Attachment {
-  id: string;
-  originalFilename: string;
-  mimeType: string;
-  sizeBytes: number;
-}
-export interface Participant {
-  userId: string;
-  displayName: string;
-  shareMinor: number;
-}
-export interface Expense {
-  id: string;
-  groupId: string;
-  description: string;
-  amountMinor: number;
-  currency: string;
-  paidBy: Member;
-  expenseDate: string;
-  createdAt: string;
-  participants: Participant[];
-  attachment: Attachment | null;
-}
-export interface Settlement {
-  fromUserId: string;
-  fromName: string;
-  toUserId: string;
-  toName: string;
-  amountMinor: number;
-}
-export interface CurrencyBalance {
-  currency: string;
-  members: { userId: string; displayName: string; netMinor: number }[];
-  settlements: Settlement[];
-}
-export interface NewExpenseInput {
-  description: string;
-  amount: string;
-  currency: string;
-  paidByUserId: string;
-  splitMode: 'ALL' | 'SELECTED';
-  participantUserIds?: string[];
-  expenseDate: string;
-}
+// Tipos de la API derivados de schema.ts, que se GENERA desde el OpenAPI de la API (npm run api:types en la raíz).
+// No se editan a mano: si cambia un DTO en apps/api, se regenera y TypeScript marca lo que dejó de coincidir.
+// Los montos son enteros en unidad mínima (ver docs/ARCHITECTURE.md).
+import type { components } from './schema';
+
+type Schemas = components['schemas'];
+
+export type User = Schemas['UserResponseDto'];
+export type AuthResponse = Schemas['AuthResponseDto'];
+export type Currency = Schemas['CurrencyResponseDto'];
+export type Group = Schemas['GroupResponseDto'];
+export type GroupDetail = Schemas['GroupDetailResponseDto'];
+export type Member = GroupDetail['members'][number];
+export type InviteLink = Schemas['InviteLinkResponseDto'];
+export type CreatedInviteLink = Schemas['CreatedInviteLinkResponseDto'];
+export type InviteResult = Schemas['InviteResultResponseDto'];
+export type Attachment = Schemas['AttachmentResponseDto'];
+export type Expense = Schemas['ExpenseResponseDto'];
+export type ExpenseList = Schemas['ExpenseListResponseDto'];
+export type Participant = Expense['participants'][number];
+export type Settlement = Schemas['SettlementDto'];
+export type CurrencyBalance = Schemas['CurrencyBalanceDto'];
+export type Balances = Schemas['BalancesResponseDto'];
+export type NewGroupInput = Schemas['CreateGroupDto'];
+export type NewExpenseInput = Schemas['CreateExpenseDto'];

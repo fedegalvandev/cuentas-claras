@@ -2,14 +2,17 @@ import { api } from './client';
 import type {
   Attachment,
   AuthResponse,
+  Balances,
   CreatedInviteLink,
   Currency,
-  CurrencyBalance,
   Expense,
+  ExpenseList,
   Group,
   GroupDetail,
   InviteLink,
+  InviteResult,
   NewExpenseInput,
+  NewGroupInput,
   User,
 } from './types';
 
@@ -27,20 +30,19 @@ export const currenciesApi = { list: () => api<Currency[]>('/currencies') };
 export const groupsApi = {
   list: () => api<Group[]>('/groups'),
   get: (id: string) => api<GroupDetail>(`/groups/${id}`),
-  create: (input: { name: string; description?: string; defaultCurrency: string }) =>
-    api<Group>('/groups', { method: 'POST', body: input }),
+  create: (input: NewGroupInput) => api<Group>('/groups', { method: 'POST', body: input }),
   invite: (id: string, email: string) =>
-    api<{ status: 'added' | 'invited' }>(`/groups/${id}/invitations`, { method: 'POST', body: { email } }),
+    api<InviteResult>(`/groups/${id}/invitations`, { method: 'POST', body: { email } }),
   createLink: (id: string, expiresInDays: number) =>
     api<CreatedInviteLink>(`/groups/${id}/invite-links`, { method: 'POST', body: { expiresInDays } }),
   listLinks: (id: string) => api<InviteLink[]>(`/groups/${id}/invite-links`),
   revokeLink: (id: string, linkId: string) => api<void>(`/groups/${id}/invite-links/${linkId}`, { method: 'DELETE' }),
   join: (token: string) => api<Group>('/groups/join', { method: 'POST', body: { token } }),
-  balances: (id: string) => api<{ currencies: CurrencyBalance[] }>(`/groups/${id}/balances`),
+  balances: (id: string) => api<Balances>(`/groups/${id}/balances`),
 };
 
 export const expensesApi = {
-  list: (groupId: string) => api<{ items: Expense[]; total: number }>(`/groups/${groupId}/expenses?limit=100`),
+  list: (groupId: string) => api<ExpenseList>(`/groups/${groupId}/expenses?limit=100`),
   get: (groupId: string, id: string) => api<Expense>(`/groups/${groupId}/expenses/${id}`),
   create: (groupId: string, input: NewExpenseInput) =>
     api<Expense>(`/groups/${groupId}/expenses`, { method: 'POST', body: input }),

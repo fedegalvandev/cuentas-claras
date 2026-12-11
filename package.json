@@ -8,6 +8,7 @@
     "node": ">=22.12.0 <23"
   },
   "devDependencies": {
+    "@react-native/jest-preset": "^0.88.1",
     "eslint-config-prettier": "^10.1.9",
     "prettier": "^3.10.1"
   },
@@ -20,11 +21,17 @@
     "prisma:generate": "npm run prisma:generate -w @cuentas-claras/api",
     "prisma:migrate": "npm run prisma:migrate -w @cuentas-claras/api",
     "prisma:seed": "npm run prisma:seed -w @cuentas-claras/api",
-    "test": "npm test -w @cuentas-claras/api",
+    "test": "npm test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w @cuentas-claras/api",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "format": "prettier --write \"apps/**/*.{ts,tsx,js,mjs,json}\" \"docs/**/*.md\" \"*.{json,yml}\"",
-    "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,mjs,json}\" \"docs/**/*.md\" \"*.{json,yml}\""
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,mjs,json}\" \"docs/**/*.md\" \"*.{json,yml}\"",
+    "api:types": "npm run openapi:export -w @cuentas-claras/api && npm run gen:api -w @cuentas-claras/mobile"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "~6.0.3"
+    }
   }
 }

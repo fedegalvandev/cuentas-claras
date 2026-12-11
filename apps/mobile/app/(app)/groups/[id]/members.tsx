@@ -1,11 +1,22 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { Alert, Share, Text, View } from 'react-native';
-import { messageOf } from '../../../../src/api/client';
-import { groupsApi } from '../../../../src/api/endpoints';
-import type { CreatedInviteLink, InviteLink } from '../../../../src/api/types';
-import { Button, Card, Chip, ErrorText, Field, Loading, Muted, Screen, Title } from '../../../../src/components/ui';
-import { useLoad } from '../../../../src/lib/hooks';
+import type { InviteLink } from '../../../../src/api/types';
+import { FormField } from '../../../../src/components/FormField';
+import { Button, Card, Chip, ErrorText, Loading, Muted, Screen, Title } from '../../../../src/components/ui';
+import {
+  queryError,
+  useCreateInviteLink,
+  useGroup,
+  useInviteLinks,
+  useInviteMember,
+  useRevokeInviteLink,
+} from '../../../../src/lib/queries';
+import { InviteValues, inviteSchema } from '../../../../src/lib/schemas';
+import { common } from '../../../../src/styles/common.styles';
+import { members as styles } from '../../../../src/styles/screens.styles';
 
 const linkStatus = (l: InviteLink): string =>
   l.revokedAt
@@ -16,81 +27,70 @@ const linkStatus = (l: InviteLink): string =>
 
 export default function MembersScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const group = useLoad(() => groupsApi.get(id));
-  const links = useLoad(() => groupsApi.listLinks(id));
+  const group = useGroup(id);
+  const links = useInviteLinks(id);
+  const invite = useInviteMember(id);
+  const createLink = useCreateInviteLink(id);
+  const revoke = useRevokeInviteLink(id);
 
-  const [email, setEmail] = useState('');
-  const [inviteMsg, setInviteMsg] = useState<string | null>(null);
   const [days, setDays] = useState(7);
-  const [created, setCreated] = useState<CreatedInviteLink | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const created = createLink.data; // el link recién creado: solo acá viaja el token (la API no lo vuelve a dar)
+  const { control, handleSubmit, reset } = useForm<InviteValues>({
+    resolver: zodResolver(inviteSchema),
+    defaultValues: { email: '' },
+  });
 
-  const run = async (fn: () => Promise<void>) => {
-    setError(null);
-    try {
-      await fn();
-    } catch (e) {
-      setError(messageOf(e));
-    }
-  };
+  const submitInvite = handleSubmit((v) => invite.mutate(v.email, { onSuccess: () => reset() }));
+  const inviteMsg = invite.data
+    ? invite.data.status === 'added'
+      ? 'Listo: esa persona ya tenía cuenta y fue agregada al grupo.'
+      : 'Invitación pendiente: se activa cuando se registre con ese email.'
+    : null;
 
-  const invite = () =>
-    run(async () => {
-      const { status } = await groupsApi.invite(id, email.trim());
-      setInviteMsg(
-        status === 'added'
-          ? 'Listo: esa persona ya tenía cuenta y fue agregada al grupo.'
-          : 'Invitación pendiente: se activa cuando se registre con ese email.',
-      );
-      setEmail('');
-      await group.reload();
-    });
-
-  const createLink = () =>
-    run(async () => {
-      setCreated(await groupsApi.createLink(id, days));
-      await links.reload();
-    });
-
-  const revoke = (linkId: string) =>
-    run(async () => {
-      await groupsApi.revokeLink(id, linkId);
-      if (created?.id === linkId) setCreated(null);
-      await links.reload();
+  const doRevoke = (linkId: string) =>
+    revoke.mutate(linkId, {
+      onSuccess: () => {
+        if (created?.id === linkId) createLink.reset(); // ya no tiene sentido mostrar el link recién creado
+      },
     });
 
   return (
     <Screen>
-      <ErrorText>{error ?? group.error ?? links.error}</ErrorText>
+      <ErrorText>{queryError(invite, createLink, revoke, group, links)}</ErrorText>
 
       <Title>Miembros</Title>
-      {group.loading ? (
+      {group.isPending ? (
         <Loading />
       ) : (
         group.data?.members.map((m) => (
-          <Text key={m.userId} style={{ fontSize: 16 }}>
+          <Text key={m.userId} style={styles.member}>
             • {m.displayName}
           </Text>
         ))
       )}
 
       <Title>Invitar por email</Title>
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" />
-      <Button title="Invitar" onPress={() => void invite()} disabled={!email.includes('@')} />
+      <FormField control={control} name="email" label="Email" keyboardType="email-address" />
+      <Button title="Invitar" onPress={() => void submitInvite()} loading={invite.isPending} />
       {inviteMsg ? <Muted>{inviteMsg}</Muted> : null}
 
       <Title>Link de invitación</Title>
       <Muted>Vence en:</Muted>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={common.row}>
         {[1, 7, 30].map((d) => (
           <Chip key={d} label={`${d} día${d > 1 ? 's' : ''}`} selected={days === d} onPress={() => setDays(d)} />
         ))}
       </View>
-      <Button title="Crear link" variant="secondary" onPress={() => void createLink()} />
+      <Button
+        title="Crear link"
+        variant="secondary"
+        onPress={() => createLink.mutate(days)}
+        loading={createLink.isPending}
+      />
 
       {created ? (
         <Card>
-          <Text selectable style={{ fontSize: 13 }}>
+          <Text selectable style={styles.linkUrl}>
             {created.url}
           </Text>
           <Muted>Copiá o compartí el link ahora: por seguridad no se vuelve a mostrar.</Muted>
@@ -111,7 +111,7 @@ export default function MembersScreen() {
               onPress={() =>
                 Alert.alert('Revocar link', 'Quien lo tenga ya no podrá unirse.', [
                   { text: 'Cancelar', style: 'cancel' },
-                  { text: 'Revocar', style: 'destructive', onPress: () => void revoke(l.id) },
+                  { text: 'Revocar', style: 'destructive', onPress: () => doRevoke(l.id) },
                 ])
               }
             />

@@ -1,8 +1,8 @@
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { formatDate, toDateString } from '../lib/money';
-import { colors } from './ui';
+import { dateField } from '../styles/pickers.styles';
 
 /** Fecha del gasto: por defecto hoy; el date picker permite cargar gastos de otro día. */
 export function DateField({ value, onChange }: { value: Date; onChange: (d: Date) => void }) {
@@ -14,15 +14,11 @@ export function DateField({ value, onChange }: { value: Date; onChange: (d: Date
   };
 
   return (
-    <View style={{ gap: 4 }}>
-      <Pressable style={styles.trigger} onPress={() => setShow((s) => !s)} accessibilityRole="button">
-        <Text style={{ fontSize: 16, color: colors.text }}>📅 {formatDate(toDateString(value))}</Text>
+    <View style={dateField.wrap}>
+      <Pressable style={dateField.trigger} onPress={() => setShow((s) => !s)} accessibilityRole="button">
+        <Text style={dateField.text}>📅 {formatDate(toDateString(value))}</Text>
       </Pressable>
       {show && <DateTimePicker value={value} mode="date" maximumDate={new Date()} onChange={handle} />}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  trigger: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, backgroundColor: '#fff' },
-});
